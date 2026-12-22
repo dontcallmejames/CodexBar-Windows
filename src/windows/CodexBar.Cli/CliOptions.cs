@@ -6,6 +6,7 @@ namespace CodexBar.Cli;
 public sealed record CliOptions(
     IReadOnlyList<UsageProvider> Providers,
     bool Json = false,
+    bool Compact = false,
     bool Help = false,
     bool Version = false,
     string? Error = null)
@@ -19,6 +20,8 @@ public sealed record CliOptions(
           -p, --provider <names>  Only these providers, comma-separated (also works for disabled ones):
                                   codex, claude, cursor, gemini, copilot, antigravity
               --json              Print JSON instead of text
+              --compact           Print one short line per provider: percent left and local reset time.
+                                  Leaves out untouched limits that have no reset time.
               --version           Print the version
           -h, --help              Print this help
 
@@ -39,6 +42,9 @@ public sealed record CliOptions(
                     break;
                 case "--json":
                     options = options with { Json = true };
+                    break;
+                case "--compact":
+                    options = options with { Compact = true };
                     break;
                 case "-h" or "--help":
                     options = options with { Help = true };
@@ -73,6 +79,8 @@ public sealed record CliOptions(
             }
         }
 
-        return options;
+        return options is { Json: true, Compact: true }
+            ? options with { Error = "--json and --compact can't be combined." }
+            : options;
     }
 }

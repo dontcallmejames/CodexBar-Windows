@@ -46,9 +46,14 @@ var providers = options.Providers.Count > 0
     : factory.CreateEnabled(settings);
 
 // The scheduler already turns provider failures into snapshots that carry an error message.
+// It refreshes its providers one by one, so give each its own to query them all at once.
 var store = new SnapshotStore();
-await new RefreshScheduler(providers, store).RefreshAllAsync(CancellationToken.None);
+await Task.WhenAll(providers.Select(provider =>
+    Task.Run(() => new RefreshScheduler([provider], store).RefreshAllAsync(CancellationToken.None))));
 
 var snapshots = store.All();
-Console.WriteLine(options.Json ? UsageReport.ToJson(snapshots) : UsageReport.ToText(snapshots));
+Console.WriteLine(
+    options.Json ? UsageReport.ToJson(snapshots)
+    : options.Compact ? UsageReport.ToCompact(snapshots, DateTimeOffset.Now)
+    : UsageReport.ToText(snapshots));
 return snapshots.Any(UsageReport.IsOk) ? 0 : 1;

@@ -77,6 +77,7 @@ Requirements:
 ```powershell
 & "$env:LOCALAPPDATA\Programs\CodexBar\codexbar.exe"                          # providers enabled in Settings
 & "$env:LOCALAPPDATA\Programs\CodexBar\codexbar.exe" --provider codex,claude --json
+& "$env:LOCALAPPDATA\Programs\CodexBar\codexbar.exe" --compact                # one short line per provider, e.g. for AI agents
 ```
 
 It uses the providers, credentials and cookies you already set up in CodexBar. Each run queries the providers, so avoid tight polling loops. The JSON output includes your account email. Run `codexbar.exe --help` for all options and exit codes.

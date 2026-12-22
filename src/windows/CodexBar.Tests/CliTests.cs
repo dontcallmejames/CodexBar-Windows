@@ -35,6 +35,7 @@ public sealed class CliTests
     [DataRow("--provider", "0")]
     [DataRow("--provider", "")]
     [DataRow("--jsn")]
+    [DataRow("--json", "--compact")]
     public void RejectsInvalidArguments(params string[] args) =>
         Assert.IsNotNull(CliOptions.Parse(args).Error);
 
@@ -68,6 +69,37 @@ public sealed class CliTests
         StringAssert.Contains(text, "Codex (plus)");
         StringAssert.Contains(text, "Session: 71.5% left, resets ");
         StringAssert.Contains(text, "No cookie.");
+    }
+
+    [TestMethod]
+    public void CompactPrintsOneShortLinePerProvider()
+    {
+        var codex = Codex() with
+        {
+            Windows =
+            [
+                new RateWindow("primary", "5-hour", 28.5, ResetsAt, 300),
+                new RateWindow("secondary", "Weekly", 10, ResetsAt.AddDays(3), 10080),
+                new RateWindow("extra", "Extra", 0, null, null),
+            ]
+        };
+
+        var lines = UsageReport.ToCompact(
+            [
+                codex,
+                UsageSnapshot.RequiresAuthentication(UsageProvider.Claude, "Claude", "Sign in again."),
+                UsageSnapshot.MissingCredentials(UsageProvider.Cursor, "Cursor", "No cookie."),
+            ],
+            ResetsAt.AddHours(-1)).Split(Environment.NewLine);
+
+        CollectionAssert.AreEqual(
+            new[]
+            {
+                "codex: 5-hour 71% until 03:04, Weekly 90% until 01-05 03:04",
+                "claude: sign-in needed",
+                "cursor: n/a",
+            },
+            lines);
     }
 
     [TestMethod]

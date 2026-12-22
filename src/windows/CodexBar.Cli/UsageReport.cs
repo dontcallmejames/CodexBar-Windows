@@ -43,6 +43,35 @@ public static class UsageReport
         },
         JsonOptions);
 
+    /// <summary>One line per provider, for scripts and AI agents that pay for every token they read.</summary>
+    public static string ToCompact(IEnumerable<UsageSnapshot> snapshots, DateTimeOffset now) =>
+        string.Join(Environment.NewLine, snapshots.Select(snapshot =>
+        {
+            var windows = snapshot.Windows
+                .Where(window => window.UsedPercent > 0 || window.ResetsAt is not null)
+                .Select(window => CompactWindow(window, now))
+                .ToArray();
+            var usage = snapshot.AuthState == AuthState.RequiresAuthentication ? "sign-in needed"
+                : !IsOk(snapshot) || snapshot.Windows.Count == 0 ? "n/a"
+                : windows.Length == 0 ? "100%"
+                : string.Join(", ", windows);
+            return $"{snapshot.Provider.ToString().ToLowerInvariant()}: {usage}";
+        }));
+
+    private static string CompactWindow(RateWindow window, DateTimeOffset now)
+    {
+        // Rounded down so a nearly used-up limit never looks better than it is.
+        var text = string.Create(CultureInfo.InvariantCulture, $"{window.Title} {Math.Floor(window.PercentLeft)}%");
+        if (window.ResetsAt is not { } resetsAt)
+        {
+            return text;
+        }
+
+        var local = resetsAt.ToOffset(now.Offset);
+        var format = local.Date == now.Date ? "HH:mm" : "MM-dd HH:mm";
+        return $"{text} until {local.ToString(format, CultureInfo.InvariantCulture)}";
+    }
+
     public static string ToText(IEnumerable<UsageSnapshot> snapshots)
     {
         var text = new StringBuilder();
