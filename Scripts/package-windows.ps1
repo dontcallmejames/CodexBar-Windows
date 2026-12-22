@@ -150,6 +150,7 @@ if (-not $PublishOnly) {
 New-Item -ItemType Directory -Path $distRoot -Force | Out-Null
 
 $appExecutablePath = Join-Path $publishDir "CodexBar.WinUI.exe"
+$cliExecutablePath = Join-Path $publishDir "codexbar.exe"
 
 if (-not $SkipPublish) {
     # Resolve dotnet to the actual executable to avoid PowerShell function/alias collisions
@@ -161,23 +162,28 @@ if (-not $SkipPublish) {
         $resolved.Source
     }
 
-    # dotnet publish
-    $publishArgs = @(
-        'publish',
-        (Join-Path $repoRoot "src\windows\CodexBar.WinUI\CodexBar.WinUI.csproj"),
-        '-c', $Configuration,
-        '-r', $Runtime,
-        '--self-contained', 'true',
-        "-p:Version=$version",
-        "-p:InformationalVersion=$version",
-        '-p:IncludeSourceRevisionInInformationalVersion=false',
-        "-p:BuildNumber=$buildNumber",
-        "-p:WindowsPreviewNumber=$windowsPreviewNumber",
-        "-p:Channel=$channel",
-        '-o', $publishDir,
-        '--verbosity', 'minimal'
-    )
-    & $dotnetExe @publishArgs
+    # dotnet publish. The command line goes into the same folder as the app and shares its runtime.
+    foreach ($project in @("CodexBar.WinUI", "CodexBar.Cli")) {
+        $publishArgs = @(
+            'publish',
+            (Join-Path $repoRoot "src\windows\$project\$project.csproj"),
+            '-c', $Configuration,
+            '-r', $Runtime,
+            '--self-contained', 'true',
+            "-p:Version=$version",
+            "-p:InformationalVersion=$version",
+            '-p:IncludeSourceRevisionInInformationalVersion=false',
+            "-p:BuildNumber=$buildNumber",
+            "-p:WindowsPreviewNumber=$windowsPreviewNumber",
+            "-p:Channel=$channel",
+            '-o', $publishDir,
+            '--verbosity', 'minimal'
+        )
+        & $dotnetExe @publishArgs
+        if ($LASTEXITCODE -ne 0) {
+            throw "dotnet publish failed for $project with exit code $LASTEXITCODE."
+        }
+    }
 }
 
 if ($PublishOnly) {
@@ -189,6 +195,7 @@ if ($PublishOnly) {
 }
 
 Invoke-WindowsCodeSigning $appExecutablePath
+Invoke-WindowsCodeSigning $cliExecutablePath
 
 Compress-Archive -Path (Join-Path $publishDir "*") -DestinationPath $zipPath -Force
 

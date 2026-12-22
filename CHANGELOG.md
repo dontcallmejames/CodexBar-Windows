@@ -3,6 +3,7 @@
 ## 0.25 — Preview
 
 ### Windows
+- Command line: add `codexbar.exe`, which prints provider limits as text or JSON using the same providers and settings as the app.
 - Antigravity: add a local provider that reads Claude and Gemini usage quota from the running Antigravity language server, replacing the retired consumer Gemini CLI path.
 - Gemini: report the June 18, 2026 Gemini CLI retirement and point users to the Antigravity card.
 - Windows preview builds are published as `v0.25.0-preview.N` until the final 0.25 release is cut.

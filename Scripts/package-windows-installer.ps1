@@ -172,6 +172,7 @@ if (Test-Path -LiteralPath $checksumPath) {
 
 if ($SkipPortablePackage) {
     Invoke-WindowsCodeSigning $appExecutablePath
+    Invoke-WindowsCodeSigning (Join-Path $publishDir "codexbar.exe")
 }
 
 $isccArgs = @(
