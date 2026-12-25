@@ -13,12 +13,17 @@ public sealed record UsageTrend(string Period, double Used, double? Average, dou
 
     private sealed record PeriodData(int Minutes, long End, long First, long Last, double Used, bool Partial);
 
+    // Claude also reports model and product limits with the same duration.
+    public static bool IsQuotaWindow(UsageProvider provider, RateWindow window) =>
+        provider == UsageProvider.Codex ||
+        (provider == UsageProvider.Claude && window.Id is "session" or "weekly");
+
     public static UsageSnapshot Record(UsageSnapshot snapshot, string directory, string identity)
     {
-        if (string.IsNullOrWhiteSpace(directory) || snapshot.Provider != UsageProvider.Codex || snapshot.IsStale || snapshot.ErrorMessage != null)
+        if (string.IsNullOrWhiteSpace(directory) || snapshot.Provider is not (UsageProvider.Codex or UsageProvider.Claude) || snapshot.IsStale || snapshot.ErrorMessage != null)
             return snapshot;
         var key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(identity + "|" + snapshot.Plan)));
-        var path = Path.Combine(directory, $"codex-trends-{key}.json");
+        var path = Path.Combine(directory, $"{snapshot.Provider.ToString().ToLowerInvariant()}-trends-{key}.json");
         try
         {
             Directory.CreateDirectory(directory);
@@ -38,11 +43,12 @@ public sealed record UsageTrend(string Period, double Used, double? Average, dou
                 history.RemoveAll(x => x is null || x.Last < now - 56 * 86400);
                 if (history.Any(x => x.Last > now)) return snapshot;
                 var rows = new List<UsageTrend>();
+                var windows = snapshot.Windows.Where(w => IsQuotaWindow(snapshot.Provider, w));
                 foreach (var minutes in new[] { 300, 1440, 10080 })
                 {
-                    var window = snapshot.Windows.FirstOrDefault(w => w.WindowMinutes == minutes);
+                    var window = windows.FirstOrDefault(w => w.WindowMinutes == minutes);
                     bool derived = minutes == 1440 && window == null;
-                    if (derived) window = snapshot.Windows.FirstOrDefault(w => w.WindowMinutes == 10080);
+                    if (derived) window = windows.FirstOrDefault(w => w.WindowMinutes == 10080);
                     if (window?.ResetsAt is not {} reset || reset <= snapshot.UpdatedAt) continue;
                     var end = reset.ToUnixTimeSeconds();
                     double used = Math.Clamp(window.UsedPercent, 0, 100);

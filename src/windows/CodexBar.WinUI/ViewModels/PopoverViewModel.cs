@@ -197,7 +197,7 @@ public sealed partial class PopoverViewModel : ObservableObject
 
         var currentTime = now ?? DateTimeOffset.Now;
         var metrics = new List<PopoverMetricViewModel>();
-        var trends = snapshot is { Provider: UsageProvider.Codex, IsStale: false, ErrorMessage: null }
+        var trends = snapshot is { Provider: UsageProvider.Codex or UsageProvider.Claude, IsStale: false, ErrorMessage: null }
             ? snapshot.Trends : null;
 
         void AddBar(string title, double? used, string caption = "")
@@ -223,7 +223,8 @@ public sealed partial class PopoverViewModel : ObservableObject
                 FormatPercent(window, showUsageAsUsed),
                 window.ResetsAt is null ? string.Empty : $"Resets {FormatRelative(window.ResetsAt.Value, currentTime)}"));
             var period = window.WindowMinutes switch { 300 => "5h", 1440 => "Day", 10080 => "Week", _ => null };
-            if (trends?.FirstOrDefault(t => t.Period == period) is { } trend)
+            if (UsageTrend.IsQuotaWindow(snapshot.Provider, window) &&
+                trends?.FirstOrDefault(t => t.Period == period) is { } trend)
                 AddTrends(trend);
         }
 

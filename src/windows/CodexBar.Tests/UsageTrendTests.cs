@@ -1,4 +1,4 @@
-﻿using CodexBar.Core.Models;
+using CodexBar.Core.Models;
 using CodexBar.Cli;
 
 namespace CodexBar.Tests;
@@ -6,6 +6,39 @@ namespace CodexBar.Tests;
 [TestClass]
 public class UsageTrendTests
 {
+    [TestMethod]
+    public void ClaudeUsesOnlyAccountQuotasAndKeepsHistorySeparate()
+    {
+        var dir = Directory.CreateTempSubdirectory();
+        try
+        {
+            var start = new DateTimeOffset(DateTime.Today.AddHours(6));
+            UsageSnapshot Read(int minute, double percent, UsageProvider provider, bool weekly = true)
+            {
+                List<RateWindow> windows = [
+                    new("session", "Session", 10, start.AddHours(5), 300),
+                    new("sonnet", "Sonnet", 88, start.AddDays(7), 10080)];
+                if (weekly) windows.Add(new("weekly", "Weekly", percent, start.AddDays(7), 10080));
+                return UsageTrend.Record(new(provider, provider.ToString(), start.AddMinutes(minute),
+                    windows, null, null, null, null, 123, null, null, "oauth", null, false), dir.FullName, "same");
+            }
+
+            Read(20, 12, UsageProvider.Claude);
+            Read(30, 70, UsageProvider.Codex);
+            var snapshot = Read(60, 15, UsageProvider.Claude);
+            Assert.AreEqual(3, snapshot.Trends!.Count);
+            Assert.AreEqual(50d, snapshot.Trends[0].Forecast);
+            Assert.AreEqual(3d, snapshot.Trends[1].Used);
+            Assert.AreEqual(15d, snapshot.Trends[2].Used);
+            Assert.AreEqual(123L, snapshot.TodayTokens);
+            StringAssert.Contains(UsageReport.ToText([snapshot]), "Day (wk)");
+            StringAssert.Contains(UsageReport.ToCompact([snapshot], start), "est 50%");
+            StringAssert.Contains(UsageReport.ToJson([snapshot]), "\"forecast\": 50");
+            Assert.AreEqual(1, Read(90, 0, UsageProvider.Claude, false).Trends!.Count);
+        }
+        finally { dir.Delete(true); }
+    }
+
     [TestMethod]
     public void SharedHistoryAndForecast()
     {

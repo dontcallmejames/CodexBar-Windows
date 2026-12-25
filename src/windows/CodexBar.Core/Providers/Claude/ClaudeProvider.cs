@@ -135,7 +135,33 @@ public sealed class ClaudeProvider : IUsageProvider
         response.EnsureSuccessStatusCode();
 
         var usage = await ReadUsageAsync(response, cancellationToken);
-        return ClaudeUsageMapper.Map(usage, DateTimeOffset.Now, "oauth", credentials);
+        var snapshot = ClaudeUsageMapper.Map(usage, DateTimeOffset.Now, "oauth", credentials);
+        var identity = snapshot.AccountEmail ?? ReadClaudeAccountId() ?? credentials.AccessToken;
+        return string.IsNullOrEmpty(identity) ? snapshot : UsageTrend.Record(snapshot, paths.CacheDirectory, identity);
+    }
+
+    // Claude Code rotates OAuth tokens. Prefer the stable local account when usage omits email.
+    private string? ReadClaudeAccountId()
+    {
+        var folder = Path.GetDirectoryName(paths.ClaudeCredentialsJson);
+        if (string.IsNullOrEmpty(folder)) return null;
+        try
+        {
+            var path = Path.Combine(folder, "..", ".claude.json");
+            if (!File.Exists(path)) return null;
+            using var config = JsonDocument.Parse(File.ReadAllBytes(path));
+            if (config.RootElement.TryGetProperty("oauthAccount", out var account) &&
+                account.TryGetProperty("accountUuid", out var id) && id.ValueKind == JsonValueKind.String)
+            {
+                account.TryGetProperty("organizationUuid", out var org);
+                return $"{id.GetString()}|{org}";
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException)
+        {
+            // An unavailable profile must not prevent quota refresh.
+        }
+        return null;
     }
 
     private async Task<ClaudeOAuthCredentials> RefreshAccessTokenAsync(
@@ -254,7 +280,8 @@ public sealed class ClaudeProvider : IUsageProvider
             ExtraUsage = MergeExtraUsage(usage.ExtraUsage, overage)
         };
 
-        return ClaudeUsageMapper.Map(merged, DateTimeOffset.Now, "web");
+        var snapshot = ClaudeUsageMapper.Map(merged, DateTimeOffset.Now, "web");
+        return UsageTrend.Record(snapshot, paths.CacheDirectory, $"{snapshot.AccountEmail ?? cookieHeader}|{organization.Uuid}");
     }
 
     private async Task<ClaudeAccount?> ReadAccountAsync(
