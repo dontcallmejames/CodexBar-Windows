@@ -114,6 +114,7 @@
                                 <TextBlock
                                     Style="{StaticResource CaptionTextBlockStyle}"
                                     Opacity="0.65"
+                                    Visibility="{x:Bind CaptionVisibility}"
                                     Text="{x:Bind ResetText}" />
                             </StackPanel>
                         </DataTemplate>
@@ -123,7 +124,7 @@
                 <!-- Local Claude Code token usage (ccusage-style). Visible only on the Claude tab
                      when at least one assistant message with usage exists for today. -->
                 <TextBlock
-                    x:Name="LocalTokensCaption"
+                    x:Name="LocalTokensCaption" TextWrapping="Wrap"
                     AutomationProperties.AutomationId="PopoverLocalTokensCaption"
                     Style="{StaticResource CaptionTextBlockStyle}"
                     Opacity="0.75"

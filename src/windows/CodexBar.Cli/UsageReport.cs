@@ -27,6 +27,7 @@ public static class UsageReport
                 Error = snapshot.ErrorMessage,
                 RequiresAuthentication = snapshot.AuthState == AuthState.RequiresAuthentication,
                 snapshot.UpdatedAt,
+                snapshot.Trends,
                 snapshot.AccountEmail,
                 snapshot.Plan,
                 snapshot.CreditsRemaining,
@@ -55,6 +56,8 @@ public static class UsageReport
                 : !IsOk(snapshot) || snapshot.Windows.Count == 0 ? "n/a"
                 : windows.Length == 0 ? "100%"
                 : string.Join(", ", windows);
+            if (IsOk(snapshot) && snapshot.Trends is { } trends)
+                usage += " | " + string.Join(" | ", trends.Select(t => t.Display()));
             return $"{snapshot.Provider.ToString().ToLowerInvariant()}: {usage}";
         }));
 
@@ -91,6 +94,12 @@ public static class UsageReport
             else if (snapshot.Windows.Count == 0)
             {
                 text.AppendLine("  No usage yet.");
+            }
+
+            if (IsOk(snapshot) && snapshot.Trends is { } trends)
+            {
+                foreach (var trend in trends) text.AppendLine("  " + trend.Display());
+                if (trends.Any(t => t.Partial)) text.AppendLine("  * Partial day, share of weekly quota");
             }
 
             foreach (var window in snapshot.Windows)

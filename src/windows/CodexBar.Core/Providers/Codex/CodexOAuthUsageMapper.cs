@@ -75,6 +75,7 @@ public static class CodexOAuthUsageMapper
         seconds switch
         {
             18_000 => "5-hour",
+            86_400 => "Daily",
             604_800 => "Weekly",
             _ => "Usage"
         };

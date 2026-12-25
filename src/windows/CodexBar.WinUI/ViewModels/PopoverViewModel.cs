@@ -196,11 +196,43 @@ public sealed partial class PopoverViewModel : ObservableObject
             return Array.Empty<PopoverMetricViewModel>();
 
         var currentTime = now ?? DateTimeOffset.Now;
-        return snapshot.Windows.Select(window => new PopoverMetricViewModel(
-            window.Title,
-            showUsageAsUsed ? window.UsedPercent : window.PercentLeft,
-            FormatPercent(window, showUsageAsUsed),
-            window.ResetsAt is null ? string.Empty : $"Resets {FormatRelative(window.ResetsAt.Value, currentTime)}")).ToArray();
+        var metrics = new List<PopoverMetricViewModel>();
+        var trends = snapshot is { Provider: UsageProvider.Codex, IsStale: false, ErrorMessage: null }
+            ? snapshot.Trends : null;
+
+        void AddBar(string title, double? used, string caption = "")
+        {
+            var value = used.HasValue
+                ? showUsageAsUsed ? used.Value : Math.Max(0, 100 - used.Value)
+                : 0;
+            var label = used.HasValue ? $"{value:0.#}% {(showUsageAsUsed ? "used" : "left")}" : "Pending";
+            metrics.Add(new(title, Math.Clamp(value, 0, 100), label, caption));
+        }
+
+        void AddTrends(UsageTrend trend)
+        {
+            var period = trend.Period switch { "5h" => "5-hour", "Week" => "Weekly", _ => "Daily" };
+            AddBar($"{period} average", trend.Average);
+            AddBar($"{period} forecast", trend.Forecast);
+        }
+
+        foreach (var window in snapshot.Windows)
+        {
+            metrics.Add(new(window.Title,
+                showUsageAsUsed ? window.UsedPercent : window.PercentLeft,
+                FormatPercent(window, showUsageAsUsed),
+                window.ResetsAt is null ? string.Empty : $"Resets {FormatRelative(window.ResetsAt.Value, currentTime)}"));
+            var period = window.WindowMinutes switch { 300 => "5h", 1440 => "Day", 10080 => "Week", _ => null };
+            if (trends?.FirstOrDefault(t => t.Period == period) is { } trend)
+                AddTrends(trend);
+        }
+
+        if (trends?.FirstOrDefault(t => t.Period == "Day (wk)") is { } daily)
+        {
+            AddBar("Today", daily.Used, daily.Partial ? "Share of weekly quota (partial day)" : "Share of weekly quota");
+            AddTrends(daily);
+        }
+        return metrics;
     }
 
     private static string FormatPercent(RateWindow window, bool showUsageAsUsed)
