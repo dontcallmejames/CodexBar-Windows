@@ -22,6 +22,7 @@ public sealed record UsageSnapshot(
     string? ErrorMessage,
     bool IsStale)
 {
+    public IReadOnlyList<UsageTrend>? Trends { get; init; }
     public AuthState AuthState { get; init; } = AuthState.None;
 
     public static UsageSnapshot MissingCredentials(UsageProvider provider, string displayName, string message) =>

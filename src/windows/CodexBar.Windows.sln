@@ -9,6 +9,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CodexBar.Tests", "CodexBar.
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CodexBar.WinUI", "CodexBar.WinUI\CodexBar.WinUI.csproj", "{004523EB-9155-44C2-98BC-776B4675F5B8}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CodexBar.Cli", "CodexBar.Cli\CodexBar.Cli.csproj", "{32C2B6A5-9EB1-4E75-B951-C2DAF1032113}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -55,6 +57,18 @@ Global
 		{004523EB-9155-44C2-98BC-776B4675F5B8}.Release|x64.Build.0 = Release|x64
 		{004523EB-9155-44C2-98BC-776B4675F5B8}.Release|x86.ActiveCfg = Release|x64
 		{004523EB-9155-44C2-98BC-776B4675F5B8}.Release|x86.Build.0 = Release|x64
+		{32C2B6A5-9EB1-4E75-B951-C2DAF1032113}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{32C2B6A5-9EB1-4E75-B951-C2DAF1032113}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{32C2B6A5-9EB1-4E75-B951-C2DAF1032113}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{32C2B6A5-9EB1-4E75-B951-C2DAF1032113}.Debug|x64.Build.0 = Debug|Any CPU
+		{32C2B6A5-9EB1-4E75-B951-C2DAF1032113}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{32C2B6A5-9EB1-4E75-B951-C2DAF1032113}.Debug|x86.Build.0 = Debug|Any CPU
+		{32C2B6A5-9EB1-4E75-B951-C2DAF1032113}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{32C2B6A5-9EB1-4E75-B951-C2DAF1032113}.Release|Any CPU.Build.0 = Release|Any CPU
+		{32C2B6A5-9EB1-4E75-B951-C2DAF1032113}.Release|x64.ActiveCfg = Release|Any CPU
+		{32C2B6A5-9EB1-4E75-B951-C2DAF1032113}.Release|x64.Build.0 = Release|Any CPU
+		{32C2B6A5-9EB1-4E75-B951-C2DAF1032113}.Release|x86.ActiveCfg = Release|Any CPU
+		{32C2B6A5-9EB1-4E75-B951-C2DAF1032113}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

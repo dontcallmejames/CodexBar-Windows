@@ -64,8 +64,9 @@ public sealed class CodexProvider : IUsageProvider
             CodexOAuthUsageMapper.JsonOptions,
             cancellationToken);
 
-        return CodexOAuthUsageMapper.Map(
+        var snapshot = CodexOAuthUsageMapper.Map(
             usage ?? new CodexOAuthUsageResponse(null, null, null, null, null, null),
             DateTimeOffset.Now);
+        return UsageTrend.Record(snapshot, paths.CacheDirectory, credentials.AccountId ?? snapshot.AccountEmail ?? credentials.AccessToken);
     }
 }

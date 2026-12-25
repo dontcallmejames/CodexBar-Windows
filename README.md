@@ -70,6 +70,18 @@ Requirements:
 - **Local Claude Code token tracking** (when Claude Code is installed): the Claude tab also shows today's local token spend by scanning `~/.claude/projects/**/*.jsonl`, ccusage-style. No network call, no NPX dependency.
 - **Credential-expiry surfacing**: when a provider's sign-in expires or is rejected, that tab shows a clear "reconnect" message with the exact re-auth steps (and a one-time toast), instead of going blank or showing stale numbers. Expired credentials are kept distinct from transient network errors and rate limits.
 
+## Command line
+
+`codexbar.exe` sits next to `CodexBar.WinUI.exe` and prints the same limits as the popover, for scripts and other tools. The tray app doesn't need to be running.
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\CodexBar\codexbar.exe"                          # providers enabled in Settings
+& "$env:LOCALAPPDATA\Programs\CodexBar\codexbar.exe" --provider codex,claude --json
+& "$env:LOCALAPPDATA\Programs\CodexBar\codexbar.exe" --compact                # one short line per provider, e.g. for AI agents
+```
+
+It uses the providers, credentials and cookies you already set up in CodexBar. Each run queries the providers, so avoid tight polling loops. The JSON output includes your account email. Run `codexbar.exe --help` for all options and exit codes.
+
 ## Updates
 
 CodexBar checks GitHub Releases automatically every 24 hours when enabled in Settings, and you can check manually any time. The Settings window shows your version and the latest release found. When an update is available you can **Install now** — CodexBar downloads the signed installer, verifies its SHA-256, runs it elevated, and relaunches — or use **Open Release** to download from GitHub yourself.

@@ -54,6 +54,19 @@ public sealed class PackagingScriptTests
     }
 
     [TestMethod]
+    public void WindowsPackageScriptIncludesAndSignsCommandLine()
+    {
+        var scriptPath = Path.GetFullPath(Path.Combine(
+            AppContext.BaseDirectory, "..", "..", "..", "..", "..", "..", "Scripts", "package-windows.ps1"));
+        var script = File.ReadAllText(scriptPath);
+
+        StringAssert.Contains(script, "\"CodexBar.Cli\"");
+        var signIndex = script.IndexOf("Invoke-WindowsCodeSigning $cliExecutablePath", StringComparison.Ordinal);
+        var zipIndex = script.IndexOf("Compress-Archive", StringComparison.Ordinal);
+        Assert.IsTrue(signIndex >= 0 && zipIndex > signIndex, "The command line must be signed before zipping.");
+    }
+
+    [TestMethod]
     public void WindowsWorkflowPackagesOnlyTagBuilds()
     {
         var workflowPath = Path.GetFullPath(Path.Combine(
